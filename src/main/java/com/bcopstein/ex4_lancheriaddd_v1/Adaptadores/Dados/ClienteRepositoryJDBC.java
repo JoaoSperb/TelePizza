@@ -20,14 +20,24 @@ public class ClienteRepositoryJDBC implements ClienteRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    private static final String SELECT_CLIENTE =
+        "SELECT c.cpf, c.nome, c.celular, c.endereco, u.email, u.senha, u.perfil " +
+        "FROM clientes c JOIN usuarios u ON c.usuario_email = u.email ";
+
     @Override
     public Cliente recuperaPorEmail(String email) {
-        String sql = "SELECT c.cpf, c.nome, c.celular, c.endereco, u.email, u.senha, u.perfil " +
-                     "FROM clientes c JOIN usuarios u ON c.usuario_email = u.email " +
-                     "WHERE u.email = ?";
+        return recuperaUm("WHERE u.email = ?", email);
+    }
+
+    @Override
+    public Cliente recuperaPorCpf(String cpf) {
+        return recuperaUm("WHERE c.cpf = ?", cpf);
+    }
+
+    private Cliente recuperaUm(String filtro, String valor) {
         List<Cliente> clientes = jdbcTemplate.query(
-            sql,
-            ps -> ps.setString(1, email),
+            SELECT_CLIENTE + filtro,
+            ps -> ps.setString(1, valor),
             (rs, rowNum) -> {
                 Usuario usuario = new Usuario(rs.getString("email"), rs.getString("senha"),
                     PerfilUsuario.valueOf(rs.getString("perfil")));

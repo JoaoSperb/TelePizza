@@ -43,6 +43,15 @@ public class Pedido {
         this.status = Status.NOVO;
     }
 
+    // UC7: reconstroi um pedido ja gravado (usado pelo repositorio)
+    public Pedido(long id, Cliente cliente, List<ItemPedido> itens, String enderecoEntrega,
+            LocalDateTime dataHoraCriacao, LocalDateTime dataHoraPagamento, Pedido.Status status,
+            double valor, double desconto, double impostos, double valorCobrado) {
+        this(id, cliente, dataHoraPagamento, itens, status, valor, impostos, desconto, valorCobrado);
+        this.enderecoEntrega = enderecoEntrega;
+        this.dataHoraCriacao = dataHoraCriacao;
+    }
+
     public Pedido(long id, Cliente cliente, LocalDateTime dataHoraPagamento, List<ItemPedido> itens,
             Pedido.Status status, double valor, double impostos, double desconto, double valorCobrado) {
         this.id = id;
@@ -104,6 +113,15 @@ public class Pedido {
         return dataHoraCriacao;
     }
 
+    // UC8: so pode cancelar enquanto nao foi pago
+    public boolean podeSerCancelado() {
+        return status == Status.NOVO || status == Status.APROVADO;
+    }
+
+    public boolean pertenceA(Cliente outro) {
+        return outro != null && cliente.getCpf().equals(outro.getCpf());
+    }
+
     public void setId(long id) {
         this.id = id;
     }
@@ -124,5 +142,12 @@ public class Pedido {
         this.impostos = impostos;
         this.valorCobrado = valor - desconto + impostos;
         this.status = Status.APROVADO;
+    }
+        // UC9: registra o pagamento aprovado e muda o status para PAGO
+    public void marcaPago(LocalDateTime agora) {
+        if (status != Status.APROVADO)
+            throw new IllegalStateException("Somente pedidos APROVADO podem ser pagos");
+        this.dataHoraPagamento = agora;
+        this.status = Status.PAGO;
     }
 }

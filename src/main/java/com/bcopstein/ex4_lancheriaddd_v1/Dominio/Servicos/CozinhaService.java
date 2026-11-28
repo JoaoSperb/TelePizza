@@ -7,7 +7,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+import org.springframework.stereotype.Service;
 
+@Service
 public class CozinhaService implements ICozinhaService {
     private Queue<Pedido> filaEntrada;
     private Pedido emPreparacao;
