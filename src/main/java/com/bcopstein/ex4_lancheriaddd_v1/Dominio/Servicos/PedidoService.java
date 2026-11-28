@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.PedidoRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ProdutosRepository;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Cliente;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.ItemPedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Produto;
@@ -53,6 +54,14 @@ public class PedidoService {
         estoqueService.baixa(pedido.getItens());
         pedido.setId(pedidoRepository.salva(pedido));
         return new ResultadoSubmissao(pedido, true, List.of());
+    }
+
+    // UC7: um cliente so enxerga os proprios pedidos; pedido de outro cliente conta como inexistente
+    public Pedido recuperaPedidoDoCliente(long idPedido, Cliente cliente) {
+        Pedido pedido = pedidoRepository.recuperaPorId(idPedido);
+        if (pedido == null || !pedido.pertenceA(cliente))
+            throw new PedidoNaoEncontradoException(idPedido);
+        return pedido;
     }
 
     // Ja marcados como indisponiveis + os que o estoque nao consegue atender agora (sem repeticao)

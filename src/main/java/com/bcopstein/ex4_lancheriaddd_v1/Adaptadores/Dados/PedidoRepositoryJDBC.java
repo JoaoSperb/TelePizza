@@ -4,6 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -11,17 +12,26 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Component;
 
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ClienteRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.PedidoRepository;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ProdutosRepository;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Cliente;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.ItemPedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 
 @Component
 public class PedidoRepositoryJDBC implements PedidoRepository {
     private JdbcTemplate jdbcTemplate;
+    private ClienteRepository clienteRepository;
+    private ProdutosRepository produtosRepository;
 
     @Autowired
-    public PedidoRepositoryJDBC(JdbcTemplate jdbcTemplate) {
+    public PedidoRepositoryJDBC(JdbcTemplate jdbcTemplate,
+                                ClienteRepository clienteRepository,
+                                ProdutosRepository produtosRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.clienteRepository = clienteRepository;
+        this.produtosRepository = produtosRepository;
     }
 
     @Override
@@ -51,6 +61,38 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
                 id, item.getItem().getId(), item.getQuantidade());
         }
         return id;
+    }
+
+    @Override
+    public Pedido recuperaPorId(long id) {
+        List<ItemPedido> itens = jdbcTemplate.query(
+            "SELECT produto_id, quantidade FROM itens_pedido WHERE pedido_id = ?",
+            ps -> ps.setLong(1, id),
+            (rs, rowNum) -> new ItemPedido(
+                produtosRepository.recuperaProdutoPorid(rs.getLong("produto_id")),
+                rs.getInt("quantidade")));
+
+        List<Pedido> pedidos = jdbcTemplate.query(
+            "SELECT id, cliente_cpf, status, data_hora_criacao, data_hora_pagamento, endereco_entrega, " +
+            "valor, desconto, impostos, valor_cobrado FROM pedidos WHERE id = ?",
+            ps -> ps.setLong(1, id),
+            (rs, rowNum) -> {
+                Cliente cliente = clienteRepository.recuperaPorCpf(rs.getString("cliente_cpf"));
+                Timestamp pagamento = rs.getTimestamp("data_hora_pagamento");
+                return new Pedido(
+                    rs.getLong("id"),
+                    cliente,
+                    itens,
+                    rs.getString("endereco_entrega"),
+                    rs.getTimestamp("data_hora_criacao").toLocalDateTime(),
+                    pagamento == null ? null : pagamento.toLocalDateTime(),
+                    Pedido.Status.valueOf(rs.getString("status")),
+                    rs.getDouble("valor"),
+                    rs.getDouble("desconto"),
+                    rs.getDouble("impostos"),
+                    rs.getDouble("valor_cobrado"));
+            });
+        return pedidos.isEmpty() ? null : pedidos.getFirst();
     }
 
     @Override

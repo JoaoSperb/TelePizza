@@ -8,6 +8,9 @@ public interface PedidoRepository {
     // Persiste o pedido e seus itens; retorna o id gerado
     long salva(Pedido pedido);
 
+    // Retorna null se o pedido nao existir
+    Pedido recuperaPorId(long id);
+
     // Numero de pedidos do cliente criados a partir de uma data (usado pela politica de fidelidade)
     int quantidadePedidosDesde(String cpfCliente, LocalDateTime inicio);
 }

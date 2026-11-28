@@ -3,26 +3,36 @@ package com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao;
 import java.security.Principal;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
+import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.ConsultarStatusPedidoUC;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.SubmeterPedidoUC;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Requests.SubmeterPedidoRequest;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Responses.StatusPedidoResponse;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Responses.SubmeterPedidoResponse;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoEncontradoException;
 
 @RestController
 @RequestMapping("/pedidos")
 public class PedidoController {
     private SubmeterPedidoUC submeterPedidoUC;
+    private ConsultarStatusPedidoUC consultarStatusPedidoUC;
 
-    public PedidoController(SubmeterPedidoUC submeterPedidoUC) {
+    public PedidoController(SubmeterPedidoUC submeterPedidoUC,
+                            ConsultarStatusPedidoUC consultarStatusPedidoUC) {
         this.submeterPedidoUC = submeterPedidoUC;
+        this.consultarStatusPedidoUC = consultarStatusPedidoUC;
     }
 
     // UC6: o cliente vem do usuario autenticado, nao do corpo da requisicao
@@ -34,6 +44,18 @@ public class PedidoController {
             return ResponseEntity.ok(montaPresenter(response));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    // UC7: pedido inexistente ou de outro cliente responde 404
+    @GetMapping("/{id}/status")
+    @CrossOrigin("*")
+    public ResponseEntity<?> consultarStatus(Principal usuario, @PathVariable("id") long id) {
+        try {
+            StatusPedidoResponse response = consultarStatusPedidoUC.run(usuario.getName(), id);
+            return ResponseEntity.ok(new StatusPedidoPresenter(response.id(), response.status().name()));
+        } catch (PedidoNaoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         }
     }
 
