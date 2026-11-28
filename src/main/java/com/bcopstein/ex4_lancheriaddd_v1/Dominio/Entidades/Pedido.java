@@ -14,9 +14,11 @@ public class Pedido {
         TRANSPORTE,
         ENTREGUE
     }
+
     private long id;
     private Cliente cliente;
     private LocalDateTime dataHoraPagamento;
+    private LocalDateTime dataHoraEntrega;
     private List<ItemPedido> itens;
     private Status status;
     private double valor;
@@ -26,7 +28,8 @@ public class Pedido {
     private String enderecoEntrega;
     private LocalDateTime dataHoraCriacao;
 
-    // UC6: construtor usado ao submeter um pedido (status NOVO, valores ainda nao calculados)
+    // UC6: construtor usado ao submeter um pedido (status NOVO, valores ainda nao
+    // calculados)
     public Pedido(Cliente cliente, List<ItemPedido> itens, String enderecoEntrega, LocalDateTime dataHoraCriacao) {
         if (cliente == null)
             throw new IllegalArgumentException("Cliente invalido");
@@ -85,7 +88,7 @@ public class Pedido {
         return status;
     }
 
-    public void setStatus(Status status){
+    public void setStatus(Status status) {
         this.status = status;
     }
 
@@ -129,8 +132,8 @@ public class Pedido {
     // Soma de preco * quantidade de todos os itens (em centavos)
     public int calculaValorItens() {
         return itens.stream()
-            .mapToInt(item -> item.getItem().getPreco() * item.getQuantidade())
-            .sum();
+                .mapToInt(item -> item.getItem().getPreco() * item.getQuantidade())
+                .sum();
     }
 
     // Registra o resultado do calculo de custo e aprova o pedido
@@ -143,11 +146,29 @@ public class Pedido {
         this.valorCobrado = valor - desconto + impostos;
         this.status = Status.APROVADO;
     }
-        // UC9: registra o pagamento aprovado e muda o status para PAGO
+
+    // UC9: registra o pagamento aprovado e muda o status para PAGO
     public void marcaPago(LocalDateTime agora) {
         if (status != Status.APROVADO)
             throw new IllegalStateException("Somente pedidos APROVADO podem ser pagos");
         this.dataHoraPagamento = agora;
         this.status = Status.PAGO;
+    }
+
+    public LocalDateTime getDataHoraEntrega() {
+        return dataHoraEntrega;
+    }
+
+    // Usado pelo repositorio ao reconstruir o pedido do banco
+    public void setDataHoraEntrega(LocalDateTime dataHoraEntrega) {
+        this.dataHoraEntrega = dataHoraEntrega;
+    }
+
+    // Entrega simulada: so pedidos em TRANSPORTE podem ser marcados como entregues
+    public void marcaEntregue(LocalDateTime agora) {
+        if (status != Status.TRANSPORTE)
+            throw new IllegalStateException("Somente pedidos em TRANSPORTE podem ser entregues");
+        this.status = Status.ENTREGUE;
+        this.dataHoraEntrega = agora;
     }
 }
