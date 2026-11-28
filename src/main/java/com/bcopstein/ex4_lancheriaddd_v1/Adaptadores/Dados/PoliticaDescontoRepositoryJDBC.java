@@ -45,4 +45,12 @@ public class PoliticaDescontoRepositoryJDBC implements PoliticaDescontoRepositor
             jdbcTemplate.update(
             "UPDATE politicas_desconto SET corrente = CASE WHEN codigo = ? THEN TRUE ELSE FALSE END", codigo);
     }
+
+    @Override
+    public String recuperaCodigoCorrente() {
+        List<String> codigos = jdbcTemplate.query(
+            "SELECT codigo FROM politicas_desconto WHERE corrente = TRUE",
+            (rs, rowNum) -> rs.getString("codigo"));
+        return codigos.isEmpty() ? null : codigos.getFirst();
+    }
 }

@@ -1,0 +1,60 @@
+package com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao;
+
+import java.security.Principal;
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.SubmeterPedidoUC;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Requests.SubmeterPedidoRequest;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Responses.SubmeterPedidoResponse;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+
+@RestController
+@RequestMapping("/pedidos")
+public class PedidoController {
+    private SubmeterPedidoUC submeterPedidoUC;
+
+    public PedidoController(SubmeterPedidoUC submeterPedidoUC) {
+        this.submeterPedidoUC = submeterPedidoUC;
+    }
+
+    // UC6: o cliente vem do usuario autenticado, nao do corpo da requisicao
+    @PostMapping
+    @CrossOrigin("*")
+    public ResponseEntity<?> submeterPedido(Principal usuario, @RequestBody SubmeterPedidoRequest request) {
+        try {
+            SubmeterPedidoResponse response = submeterPedidoUC.run(usuario.getName(), request);
+            return ResponseEntity.ok(montaPresenter(response));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    private PedidoPresenter montaPresenter(SubmeterPedidoResponse response) {
+        Pedido pedido = response.pedido();
+        List<PedidoPresenter.ItemPresenter> itens = pedido.getItens().stream()
+            .map(item -> new PedidoPresenter.ItemPresenter(
+                item.getItem().getId(),
+                item.getItem().getDescricao(),
+                item.getItem().getPreco(),
+                item.getQuantidade()))
+            .toList();
+        List<PedidoPresenter.ItemIndisponivelPresenter> indisponiveis = response.itensIndisponiveis().stream()
+            .map(produto -> new PedidoPresenter.ItemIndisponivelPresenter(produto.getId(), produto.getDescricao()))
+            .toList();
+
+        if (!response.aprovado()) {
+            return new PedidoPresenter(null, "NEGADO", pedido.getEnderecoEntrega(), itens,
+                0, 0, 0, 0, indisponiveis);
+        }
+        return new PedidoPresenter(pedido.getId(), pedido.getStatus().name(), pedido.getEnderecoEntrega(), itens,
+            pedido.getValor(), pedido.getDesconto(), pedido.getImpostos(), pedido.getValorCobrado(), indisponiveis);
+    }
+}

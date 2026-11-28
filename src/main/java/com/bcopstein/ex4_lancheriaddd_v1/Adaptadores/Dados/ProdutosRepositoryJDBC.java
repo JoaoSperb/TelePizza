@@ -65,5 +65,18 @@ public class ProdutosRepositoryJDBC implements ProdutosRepository {
         );
         return produtos.isEmpty() ? null : produtos.getFirst();        
     }
-    
+
+    @Override
+    public boolean estaDisponivel(long id) {
+        List<Boolean> disponivel = jdbcTemplate.query(
+            "SELECT disponivel FROM produtos WHERE id = ?",
+            ps -> ps.setLong(1, id),
+            (rs, rowNum) -> rs.getBoolean("disponivel"));
+        return !disponivel.isEmpty() && disponivel.getFirst();
+    }
+
+    @Override
+    public void marcaIndisponivel(long id) {
+        jdbcTemplate.update("UPDATE produtos SET disponivel = FALSE WHERE id = ?", id);
+    }
 }
