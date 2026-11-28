@@ -10,4 +10,7 @@ public interface PoliticaDescontoRepository {
     boolean existe(String codigo);
 
     void definirCorrente(String codigo);
+
+    // Codigo da politica marcada como corrente (null se nenhuma)
+    String recuperaCodigoCorrente();
 }

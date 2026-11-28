@@ -23,6 +23,25 @@ public class Pedido {
     private double impostos;
     private double desconto;
     private double valorCobrado;
+    private String enderecoEntrega;
+    private LocalDateTime dataHoraCriacao;
+
+    // UC6: construtor usado ao submeter um pedido (status NOVO, valores ainda nao calculados)
+    public Pedido(Cliente cliente, List<ItemPedido> itens, String enderecoEntrega, LocalDateTime dataHoraCriacao) {
+        if (cliente == null)
+            throw new IllegalArgumentException("Cliente invalido");
+        if (itens == null || itens.isEmpty())
+            throw new IllegalArgumentException("Pedido sem itens");
+        if (enderecoEntrega == null || enderecoEntrega.isBlank())
+            throw new IllegalArgumentException("Endereco de entrega invalido");
+        this.id = 0;
+        this.cliente = cliente;
+        this.itens = itens;
+        this.enderecoEntrega = enderecoEntrega;
+        this.dataHoraCriacao = dataHoraCriacao;
+        this.dataHoraPagamento = null;
+        this.status = Status.NOVO;
+    }
 
     public Pedido(long id, Cliente cliente, LocalDateTime dataHoraPagamento, List<ItemPedido> itens,
             Pedido.Status status, double valor, double impostos, double desconto, double valorCobrado) {
@@ -75,5 +94,35 @@ public class Pedido {
 
     public double getValorCobrado() {
         return valorCobrado;
+    }
+
+    public String getEnderecoEntrega() {
+        return enderecoEntrega;
+    }
+
+    public LocalDateTime getDataHoraCriacao() {
+        return dataHoraCriacao;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    // Soma de preco * quantidade de todos os itens (em centavos)
+    public int calculaValorItens() {
+        return itens.stream()
+            .mapToInt(item -> item.getItem().getPreco() * item.getQuantidade())
+            .sum();
+    }
+
+    // Registra o resultado do calculo de custo e aprova o pedido
+    public void aprova(double valor, double desconto, double impostos) {
+        if (status != Status.NOVO)
+            throw new IllegalStateException("Somente pedidos NOVO podem ser aprovados");
+        this.valor = valor;
+        this.desconto = desconto;
+        this.impostos = impostos;
+        this.valorCobrado = valor - desconto + impostos;
+        this.status = Status.APROVADO;
     }
 }
