@@ -25,6 +25,7 @@ import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Responses.SubmeterPedidoRespo
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoCancelavelException;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoEncontradoException;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.PagarPedidoUC;
 
 @RestController
 @RequestMapping("/pedidos")
@@ -33,13 +34,17 @@ public class PedidoController {
     private ConsultarStatusPedidoUC consultarStatusPedidoUC;
     private CancelarPedidoUC cancelarPedidoUC;
 
+    private PagarPedidoUC pagarPedidoUC;
+
     public PedidoController(SubmeterPedidoUC submeterPedidoUC,
-                            ConsultarStatusPedidoUC consultarStatusPedidoUC,
-                            CancelarPedidoUC cancelarPedidoUC) {
+            ConsultarStatusPedidoUC consultarStatusPedidoUC,
+            CancelarPedidoUC cancelarPedidoUC,
+            PagarPedidoUC pagarPedidoUC) {
         this.submeterPedidoUC = submeterPedidoUC;
         this.consultarStatusPedidoUC = consultarStatusPedidoUC;
         this.cancelarPedidoUC = cancelarPedidoUC;
-    }
+        this.pagarPedidoUC = pagarPedidoUC;
+    }   
 
     // UC6: o cliente vem do usuario autenticado, nao do corpo da requisicao
     @PostMapping
@@ -78,25 +83,39 @@ public class PedidoController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
+    
+        // UC9: pagamento simulado; o pedido precisa estar APROVADO
+    @PostMapping("/{id}/pagamento")
+    @CrossOrigin("*")
+    public ResponseEntity<String> pagarPedido(Principal usuario, @PathVariable("id") long id) {
+        try {
+            pagarPedidoUC.run(usuario.getName(), id);
+            return ResponseEntity.ok("Pedido pago: " + id);
+        } catch (PedidoNaoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
+    }
 
     private PedidoPresenter montaPresenter(SubmeterPedidoResponse response) {
         Pedido pedido = response.pedido();
         List<PedidoPresenter.ItemPresenter> itens = pedido.getItens().stream()
-            .map(item -> new PedidoPresenter.ItemPresenter(
-                item.getItem().getId(),
-                item.getItem().getDescricao(),
-                item.getItem().getPreco(),
-                item.getQuantidade()))
-            .toList();
+                .map(item -> new PedidoPresenter.ItemPresenter(
+                        item.getItem().getId(),
+                        item.getItem().getDescricao(),
+                        item.getItem().getPreco(),
+                        item.getQuantidade()))
+                .toList();
         List<PedidoPresenter.ItemIndisponivelPresenter> indisponiveis = response.itensIndisponiveis().stream()
-            .map(produto -> new PedidoPresenter.ItemIndisponivelPresenter(produto.getId(), produto.getDescricao()))
-            .toList();
+                .map(produto -> new PedidoPresenter.ItemIndisponivelPresenter(produto.getId(), produto.getDescricao()))
+                .toList();
 
         if (!response.aprovado()) {
             return new PedidoPresenter(null, "NEGADO", pedido.getEnderecoEntrega(), itens,
-                0, 0, 0, 0, indisponiveis);
+                    0, 0, 0, 0, indisponiveis);
         }
         return new PedidoPresenter(pedido.getId(), pedido.getStatus().name(), pedido.getEnderecoEntrega(), itens,
-            pedido.getValor(), pedido.getDesconto(), pedido.getImpostos(), pedido.getValorCobrado(), indisponiveis);
+                pedido.getValor(), pedido.getDesconto(), pedido.getImpostos(), pedido.getValorCobrado(), indisponiveis);
     }
 }

@@ -94,6 +94,15 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
             });
         return pedidos.isEmpty() ? null : pedidos.getFirst();
     }
+    
+    @Override
+    public void atualizaPagamento(Pedido pedido) {
+        jdbcTemplate.update(
+            "UPDATE pedidos SET status = ?, data_hora_pagamento = ? WHERE id = ?",
+            pedido.getStatus().name(),
+            pedido.getDataHoraPagamento() == null ? null : Timestamp.valueOf(pedido.getDataHoraPagamento()),
+            pedido.getId());
+    }
 
     @Override
     public void remove(long id) {
