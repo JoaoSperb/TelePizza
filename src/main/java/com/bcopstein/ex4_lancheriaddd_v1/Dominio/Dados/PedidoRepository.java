@@ -1,0 +1,13 @@
+package com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados;
+
+import java.time.LocalDateTime;
+
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+
+public interface PedidoRepository {
+    // Persiste o pedido e seus itens; retorna o id gerado
+    long salva(Pedido pedido);
+
+    // Numero de pedidos do cliente criados a partir de uma data (usado pela politica de fidelidade)
+    int quantidadePedidosDesde(String cpfCliente, LocalDateTime inicio);
+}
