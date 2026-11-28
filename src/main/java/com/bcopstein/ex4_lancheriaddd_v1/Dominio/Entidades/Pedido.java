@@ -113,6 +113,11 @@ public class Pedido {
         return dataHoraCriacao;
     }
 
+    // UC8: so pode cancelar enquanto nao foi pago
+    public boolean podeSerCancelado() {
+        return status == Status.NOVO || status == Status.APROVADO;
+    }
+
     public boolean pertenceA(Cliente outro) {
         return outro != null && cliente.getCpf().equals(outro.getCpf());
     }

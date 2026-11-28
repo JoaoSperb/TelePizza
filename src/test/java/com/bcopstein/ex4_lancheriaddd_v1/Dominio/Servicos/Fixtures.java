@@ -70,6 +70,11 @@ public class Fixtures {
         public void baixa(Map<Long, Integer> porcoes) {
             porcoes.forEach((id, qtd) -> quantidades.merge(id, -qtd, Integer::sum));
         }
+
+        @Override
+        public void repoe(Map<Long, Integer> porcoes) {
+            porcoes.forEach((id, qtd) -> quantidades.merge(id, qtd, Integer::sum));
+        }
     }
 
     public static class PedidosEmMemoria implements PedidoRepository {
@@ -88,6 +93,11 @@ public class Fixtures {
         @Override
         public Pedido recuperaPorId(long id) {
             return porId.get(id);
+        }
+
+        @Override
+        public void remove(long id) {
+            porId.remove(id);
         }
 
         @Override

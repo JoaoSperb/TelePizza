@@ -52,4 +52,9 @@ public class EstoqueService {
     public void baixa(List<ItemPedido> itens) {
         estoqueRepository.baixa(porcoesNecessarias(itens));
     }
+
+    // UC8: desfaz a baixa feita na aprovacao
+    public void devolve(List<ItemPedido> itens) {
+        estoqueRepository.repoe(porcoesNecessarias(itens));
+    }
 }

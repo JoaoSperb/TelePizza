@@ -30,6 +30,14 @@ public class EstoqueRepositoryJDBC implements EstoqueRepository {
     }
 
     @Override
+    public void repoe(Map<Long, Integer> porcoesPorIngrediente) {
+        porcoesPorIngrediente.forEach((ingredienteId, porcoes) ->
+            jdbcTemplate.update(
+                "UPDATE itensEstoque SET quantidade = quantidade + ? WHERE ingrediente_id = ?",
+                porcoes, ingredienteId));
+    }
+
+    @Override
     public void baixa(Map<Long, Integer> porcoesPorIngrediente) {
         porcoesPorIngrediente.forEach((ingredienteId, porcoes) ->
             jdbcTemplate.update(
