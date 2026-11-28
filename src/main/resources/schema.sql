@@ -104,3 +104,5 @@ create table if not exists itens_pedido (
   foreign key (pedido_id) references pedidos(id),
   foreign key (produto_id) references produtos(id)
 );
+-- UC9 (complemento): data de entrega do pedido
+alter table pedidos add column if not exists data_hora_entrega timestamp;

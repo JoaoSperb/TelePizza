@@ -27,8 +27,8 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
 
     @Autowired
     public PedidoRepositoryJDBC(JdbcTemplate jdbcTemplate,
-                                ClienteRepository clienteRepository,
-                                ProdutosRepository produtosRepository) {
+            ClienteRepository clienteRepository,
+            ProdutosRepository produtosRepository) {
         this.jdbcTemplate = jdbcTemplate;
         this.clienteRepository = clienteRepository;
         this.produtosRepository = produtosRepository;
@@ -37,15 +37,16 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     @Override
     public long salva(Pedido pedido) {
         String sql = "INSERT INTO pedidos (cliente_cpf, status, data_hora_criacao, data_hora_pagamento, " +
-                     "endereco_entrega, valor, desconto, impostos, valor_cobrado) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                "endereco_entrega, valor, desconto, impostos, valor_cobrado) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(con -> {
             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, pedido.getCliente().getCpf());
             ps.setString(2, pedido.getStatus().name());
             ps.setTimestamp(3, Timestamp.valueOf(pedido.getDataHoraCriacao()));
-            ps.setTimestamp(4, pedido.getDataHoraPagamento() == null ? null : Timestamp.valueOf(pedido.getDataHoraPagamento()));
+            ps.setTimestamp(4,
+                    pedido.getDataHoraPagamento() == null ? null : Timestamp.valueOf(pedido.getDataHoraPagamento()));
             ps.setString(5, pedido.getEnderecoEntrega());
             ps.setDouble(6, pedido.getValor());
             ps.setDouble(7, pedido.getDesconto());
@@ -57,8 +58,8 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
 
         for (ItemPedido item : pedido.getItens()) {
             jdbcTemplate.update(
-                "INSERT INTO itens_pedido (pedido_id, produto_id, quantidade) VALUES (?, ?, ?)",
-                id, item.getItem().getId(), item.getQuantidade());
+                    "INSERT INTO itens_pedido (pedido_id, produto_id, quantidade) VALUES (?, ?, ?)",
+                    id, item.getItem().getId(), item.getQuantidade());
         }
         return id;
     }
@@ -66,42 +67,55 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     @Override
     public Pedido recuperaPorId(long id) {
         List<ItemPedido> itens = jdbcTemplate.query(
-            "SELECT produto_id, quantidade FROM itens_pedido WHERE pedido_id = ?",
-            ps -> ps.setLong(1, id),
-            (rs, rowNum) -> new ItemPedido(
-                produtosRepository.recuperaProdutoPorid(rs.getLong("produto_id")),
-                rs.getInt("quantidade")));
+                "SELECT produto_id, quantidade FROM itens_pedido WHERE pedido_id = ?",
+                ps -> ps.setLong(1, id),
+                (rs, rowNum) -> new ItemPedido(
+                        produtosRepository.recuperaProdutoPorid(rs.getLong("produto_id")),
+                        rs.getInt("quantidade")));
 
         List<Pedido> pedidos = jdbcTemplate.query(
-            "SELECT id, cliente_cpf, status, data_hora_criacao, data_hora_pagamento, endereco_entrega, " +
-            "valor, desconto, impostos, valor_cobrado FROM pedidos WHERE id = ?",
-            ps -> ps.setLong(1, id),
-            (rs, rowNum) -> {
-                Cliente cliente = clienteRepository.recuperaPorCpf(rs.getString("cliente_cpf"));
-                Timestamp pagamento = rs.getTimestamp("data_hora_pagamento");
-                return new Pedido(
-                    rs.getLong("id"),
-                    cliente,
-                    itens,
-                    rs.getString("endereco_entrega"),
-                    rs.getTimestamp("data_hora_criacao").toLocalDateTime(),
-                    pagamento == null ? null : pagamento.toLocalDateTime(),
-                    Pedido.Status.valueOf(rs.getString("status")),
-                    rs.getDouble("valor"),
-                    rs.getDouble("desconto"),
-                    rs.getDouble("impostos"),
-                    rs.getDouble("valor_cobrado"));
-            });
+                "SELECT id, cliente_cpf, status, data_hora_criacao, data_hora_pagamento, data_hora_entrega, " +
+                        "endereco_entrega, valor, desconto, impostos, valor_cobrado FROM pedidos WHERE id = ?",
+                ps -> ps.setLong(1, id),
+                (rs, rowNum) -> {
+                    Cliente cliente = clienteRepository.recuperaPorCpf(rs.getString("cliente_cpf"));
+                    Timestamp pagamento = rs.getTimestamp("data_hora_pagamento");
+                    Timestamp entrega = rs.getTimestamp("data_hora_entrega");
+                    Pedido pedido = new Pedido(
+                            rs.getLong("id"),
+                            cliente,
+                            itens,
+                            rs.getString("endereco_entrega"),
+                            rs.getTimestamp("data_hora_criacao").toLocalDateTime(),
+                            pagamento == null ? null : pagamento.toLocalDateTime(),
+                            Pedido.Status.valueOf(rs.getString("status")),
+                            rs.getDouble("valor"),
+                            rs.getDouble("desconto"),
+                            rs.getDouble("impostos"),
+                            rs.getDouble("valor_cobrado"));
+                    pedido.setDataHoraEntrega(entrega == null ? null : entrega.toLocalDateTime());
+                    return pedido;
+                });
         return pedidos.isEmpty() ? null : pedidos.getFirst();
     }
-    
+
+    @Override
+    public void atualizaStatus(Pedido pedido) {
+        jdbcTemplate.update(
+                "UPDATE pedidos SET status = ?, data_hora_pagamento = ?, data_hora_entrega = ? WHERE id = ?",
+                pedido.getStatus().name(),
+                pedido.getDataHoraPagamento() == null ? null : Timestamp.valueOf(pedido.getDataHoraPagamento()),
+                pedido.getDataHoraEntrega() == null ? null : Timestamp.valueOf(pedido.getDataHoraEntrega()),
+                pedido.getId());
+    }
+
     @Override
     public void atualizaPagamento(Pedido pedido) {
         jdbcTemplate.update(
-            "UPDATE pedidos SET status = ?, data_hora_pagamento = ? WHERE id = ?",
-            pedido.getStatus().name(),
-            pedido.getDataHoraPagamento() == null ? null : Timestamp.valueOf(pedido.getDataHoraPagamento()),
-            pedido.getId());
+                "UPDATE pedidos SET status = ?, data_hora_pagamento = ? WHERE id = ?",
+                pedido.getStatus().name(),
+                pedido.getDataHoraPagamento() == null ? null : Timestamp.valueOf(pedido.getDataHoraPagamento()),
+                pedido.getId());
     }
 
     @Override
@@ -113,8 +127,8 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     @Override
     public int quantidadePedidosDesde(String cpfCliente, LocalDateTime inicio) {
         Integer total = jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ?",
-            Integer.class, cpfCliente, Timestamp.valueOf(inicio));
+                "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ?",
+                Integer.class, cpfCliente, Timestamp.valueOf(inicio));
         return total == null ? 0 : total;
     }
 }
