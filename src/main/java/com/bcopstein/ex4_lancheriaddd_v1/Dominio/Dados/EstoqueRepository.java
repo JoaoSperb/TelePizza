@@ -8,4 +8,7 @@ public interface EstoqueRepository {
 
     // Retira do estoque as porcoes indicadas (chave: id do ingrediente)
     void baixa(Map<Long, Integer> porcoesPorIngrediente);
+
+    // Devolve ao estoque as porcoes indicadas (chave: id do ingrediente)
+    void repoe(Map<Long, Integer> porcoesPorIngrediente);
 }

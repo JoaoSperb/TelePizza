@@ -49,6 +49,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/descontos/corrente/*").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, "/pedidos").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.GET, "/pedidos/*/status").hasRole("CLIENTE")
+                .requestMatchers(HttpMethod.DELETE, "/pedidos/*").hasRole("CLIENTE")
                 .anyRequest().permitAll()
             )
             .httpBasic(basic -> {});

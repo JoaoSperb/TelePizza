@@ -11,6 +11,9 @@ public interface PedidoRepository {
     // Retorna null se o pedido nao existir
     Pedido recuperaPorId(long id);
 
+    // Apaga o pedido e seus itens
+    void remove(long id);
+
     // Numero de pedidos do cliente criados a partir de uma data (usado pela politica de fidelidade)
     int quantidadePedidosDesde(String cpfCliente, LocalDateTime inicio);
 }

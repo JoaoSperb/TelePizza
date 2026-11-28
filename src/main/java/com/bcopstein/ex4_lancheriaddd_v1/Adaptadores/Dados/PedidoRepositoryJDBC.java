@@ -96,6 +96,12 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     }
 
     @Override
+    public void remove(long id) {
+        jdbcTemplate.update("DELETE FROM itens_pedido WHERE pedido_id = ?", id);
+        jdbcTemplate.update("DELETE FROM pedidos WHERE id = ?", id);
+    }
+
+    @Override
     public int quantidadePedidosDesde(String cpfCliente, LocalDateTime inicio) {
         Integer total = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ?",

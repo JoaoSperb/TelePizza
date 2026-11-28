@@ -64,6 +64,15 @@ public class PedidoService {
         return pedido;
     }
 
+    // UC8: cancela um pedido aprovado e nao pago do proprio cliente, devolvendo o estoque
+    public void cancela(long idPedido, Cliente cliente) {
+        Pedido pedido = recuperaPedidoDoCliente(idPedido, cliente);
+        if (!pedido.podeSerCancelado())
+            throw new PedidoNaoCancelavelException(idPedido, pedido.getStatus());
+        estoqueService.devolve(pedido.getItens());
+        pedidoRepository.remove(idPedido);
+    }
+
     // Ja marcados como indisponiveis + os que o estoque nao consegue atender agora (sem repeticao)
     private List<Produto> itensIndisponiveis(List<ItemPedido> itens) {
         Map<Long, Produto> resultado = new LinkedHashMap<>();

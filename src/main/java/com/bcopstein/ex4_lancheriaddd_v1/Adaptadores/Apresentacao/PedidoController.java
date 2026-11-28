@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,12 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.CancelarPedidoUC;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.ConsultarStatusPedidoUC;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.SubmeterPedidoUC;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Requests.SubmeterPedidoRequest;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Responses.StatusPedidoResponse;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.Responses.SubmeterPedidoResponse;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoCancelavelException;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoEncontradoException;
 
 @RestController
@@ -28,11 +31,14 @@ import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoEncontradoExc
 public class PedidoController {
     private SubmeterPedidoUC submeterPedidoUC;
     private ConsultarStatusPedidoUC consultarStatusPedidoUC;
+    private CancelarPedidoUC cancelarPedidoUC;
 
     public PedidoController(SubmeterPedidoUC submeterPedidoUC,
-                            ConsultarStatusPedidoUC consultarStatusPedidoUC) {
+                            ConsultarStatusPedidoUC consultarStatusPedidoUC,
+                            CancelarPedidoUC cancelarPedidoUC) {
         this.submeterPedidoUC = submeterPedidoUC;
         this.consultarStatusPedidoUC = consultarStatusPedidoUC;
+        this.cancelarPedidoUC = cancelarPedidoUC;
     }
 
     // UC6: o cliente vem do usuario autenticado, nao do corpo da requisicao
@@ -56,6 +62,20 @@ public class PedidoController {
             return ResponseEntity.ok(new StatusPedidoPresenter(response.id(), response.status().name()));
         } catch (PedidoNaoEncontradoException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    // UC8: 404 se o pedido nao existe ou e de outro cliente; 409 se ja foi pago
+    @DeleteMapping("/{id}")
+    @CrossOrigin("*")
+    public ResponseEntity<String> cancelarPedido(Principal usuario, @PathVariable("id") long id) {
+        try {
+            cancelarPedidoUC.run(usuario.getName(), id);
+            return ResponseEntity.ok("Pedido cancelado: " + id);
+        } catch (PedidoNaoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (PedidoNaoCancelavelException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
 
