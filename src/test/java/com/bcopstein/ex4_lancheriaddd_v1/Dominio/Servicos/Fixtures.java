@@ -43,6 +43,11 @@ public class Fixtures {
             "huguinho.pato@email.com", new Usuario("huguinho.pato@email.com", "x"));
     }
 
+    public static Cliente outroCliente() {
+        return new Cliente("9002", "Luizinho Pato", "5199172079", "Av. Central, 200",
+            "zezinho.pato@email.com", new Usuario("zezinho.pato@email.com", "x"));
+    }
+
     public static Pedido pedido(ItemPedido... itens) {
         return new Pedido(cliente(), List.of(itens), "Rua das Flores, 100", AGORA);
     }
@@ -65,16 +70,34 @@ public class Fixtures {
         public void baixa(Map<Long, Integer> porcoes) {
             porcoes.forEach((id, qtd) -> quantidades.merge(id, -qtd, Integer::sum));
         }
+
+        @Override
+        public void repoe(Map<Long, Integer> porcoes) {
+            porcoes.forEach((id, qtd) -> quantidades.merge(id, qtd, Integer::sum));
+        }
     }
 
     public static class PedidosEmMemoria implements PedidoRepository {
         public int pedidosAnteriores = 0;
         public int salvos = 0;
+        public final Map<Long, Pedido> porId = new HashMap<>();
 
         @Override
         public long salva(Pedido pedido) {
             salvos++;
-            return 100 + salvos;
+            long id = 100 + salvos;
+            porId.put(id, pedido);
+            return id;
+        }
+
+        @Override
+        public Pedido recuperaPorId(long id) {
+            return porId.get(id);
+        }
+
+        @Override
+        public void remove(long id) {
+            porId.remove(id);
         }
 
         @Override
