@@ -34,6 +34,11 @@ import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.Impostos.ImpostoUnicoL
  * CT07 Produto ja marcado indisponivel e negado mesmo com estoque
  * CT08 Limite: exatamente 30 x margherita (30 discos) -> aprovado e estoque de disco vai a 0
  * CT09 Pedido que nao esta NOVO -> IllegalStateException
+ *
+ * Casos de teste do UC7 - Solicitar status de pedido (recuperaPedidoDoCliente)
+ * CT10 Dono do pedido consulta pedido aprovado -> retorna o pedido com status APROVADO
+ * CT11 Outro cliente consulta o mesmo pedido -> PedidoNaoEncontradoException (nao revela que existe)
+ * CT12 Id inexistente -> PedidoNaoEncontradoException
  */
 class PedidoServiceTest {
 
@@ -145,5 +150,30 @@ class PedidoServiceTest {
         Pedido pedido = Fixtures.pedido(new ItemPedido(Fixtures.pizzaMargherita(), 1));
         servico.submete(pedido);
         assertThrows(IllegalStateException.class, () -> servico.submete(pedido));
+    }
+
+    @Test
+    void ct10DonoConsultaStatus() {
+        PedidoService servico = servico();
+        Pedido pedido = Fixtures.pedido(new ItemPedido(Fixtures.pizzaMargherita(), 1));
+        servico.submete(pedido);
+        Pedido consultado = servico.recuperaPedidoDoCliente(pedido.getId(), Fixtures.cliente());
+        assertEquals(Pedido.Status.APROVADO, consultado.getStatus());
+        assertEquals(pedido.getId(), consultado.getId());
+    }
+
+    @Test
+    void ct11OutroClienteNaoEnxergaPedido() {
+        PedidoService servico = servico();
+        Pedido pedido = Fixtures.pedido(new ItemPedido(Fixtures.pizzaMargherita(), 1));
+        servico.submete(pedido);
+        assertThrows(PedidoNaoEncontradoException.class,
+            () -> servico.recuperaPedidoDoCliente(pedido.getId(), Fixtures.outroCliente()));
+    }
+
+    @Test
+    void ct12PedidoInexistente() {
+        assertThrows(PedidoNaoEncontradoException.class,
+            () -> servico().recuperaPedidoDoCliente(999, Fixtures.cliente()));
     }
 }
