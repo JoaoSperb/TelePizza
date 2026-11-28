@@ -5,6 +5,10 @@ public class ItemPedido {
     private int quantidade;
 
     public ItemPedido(Produto item, int quantidade) {
+        if (item == null)
+            throw new IllegalArgumentException("Produto invalido");
+        if (quantidade <= 0)
+            throw new IllegalArgumentException("Quantidade invalida: " + quantidade);
         this.item = item;
         this.quantidade = quantidade;
     }
