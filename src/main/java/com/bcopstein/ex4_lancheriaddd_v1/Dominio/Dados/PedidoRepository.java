@@ -16,4 +16,9 @@ public interface PedidoRepository {
 
     // Numero de pedidos do cliente criados a partir de uma data (usado pela politica de fidelidade)
     int quantidadePedidosDesde(String cpfCliente, LocalDateTime inicio);
+
+    // Grava status e data de pagamento de um pedido ja existente (UC9)
+    default void atualizaPagamento(Pedido pedido) {
+        throw new UnsupportedOperationException("atualizaPagamento nao implementado");
+    }
 }

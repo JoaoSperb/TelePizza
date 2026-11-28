@@ -143,4 +143,11 @@ public class Pedido {
         this.valorCobrado = valor - desconto + impostos;
         this.status = Status.APROVADO;
     }
+        // UC9: registra o pagamento aprovado e muda o status para PAGO
+    public void marcaPago(LocalDateTime agora) {
+        if (status != Status.APROVADO)
+            throw new IllegalStateException("Somente pedidos APROVADO podem ser pagos");
+        this.dataHoraPagamento = agora;
+        this.status = Status.PAGO;
+    }
 }
