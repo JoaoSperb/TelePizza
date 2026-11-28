@@ -5,21 +5,13 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.Impostos.ImpostoUnicoLei1;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.Impostos.RegraImposto;
 
-// A lei aplicada e escolhida pela variavel de ambiente IMPOSTO_LEI (padrao: LEI-1-2026)
-@Service
+// Recebe a lei ja escolhida; quem le a configuracao (variavel de ambiente) e o adaptador ImpostoConfig
 public class ImpostoService {
     private final RegraImposto regraCorrente;
 
-    @Autowired
-    public ImpostoService(List<RegraImposto> regras,
-                          @Value("${IMPOSTO_LEI:" + ImpostoUnicoLei1.LEI + "}") String leiCorrente) {
+    public ImpostoService(List<RegraImposto> regras, String leiCorrente) {
         Map<String, RegraImposto> porLei = regras.stream()
             .collect(Collectors.toMap(RegraImposto::lei, Function.identity()));
         this.regraCorrente = porLei.get(leiCorrente);
