@@ -2,6 +2,8 @@ package com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao;
 
 import java.security.Principal;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
@@ -26,6 +30,7 @@ import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoCancelavelException;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Servicos.PedidoNaoEncontradoException;
 import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.PagarPedidoUC;
+import com.bcopstein.ex4_lancheriaddd_v1.Aplicacao.ListarPedidosEntreguesUC;
 
 @RestController
 @RequestMapping("/pedidos")
@@ -33,18 +38,21 @@ public class PedidoController {
     private SubmeterPedidoUC submeterPedidoUC;
     private ConsultarStatusPedidoUC consultarStatusPedidoUC;
     private CancelarPedidoUC cancelarPedidoUC;
-
     private PagarPedidoUC pagarPedidoUC;
+    
+    private ListarPedidosEntreguesUC listarPedidosEntreguesUC;
 
     public PedidoController(SubmeterPedidoUC submeterPedidoUC,
             ConsultarStatusPedidoUC consultarStatusPedidoUC,
             CancelarPedidoUC cancelarPedidoUC,
-            PagarPedidoUC pagarPedidoUC) {
+            PagarPedidoUC pagarPedidoUC,
+            ListarPedidosEntreguesUC listarPedidosEntreguesUC) {
         this.submeterPedidoUC = submeterPedidoUC;
         this.consultarStatusPedidoUC = consultarStatusPedidoUC;
         this.cancelarPedidoUC = cancelarPedidoUC;
         this.pagarPedidoUC = pagarPedidoUC;
-    }   
+        this.listarPedidosEntreguesUC = listarPedidosEntreguesUC;
+    }
 
     // UC6: o cliente vem do usuario autenticado, nao do corpo da requisicao
     @PostMapping
@@ -83,8 +91,8 @@ public class PedidoController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
-    
-        // UC9: pagamento simulado; o pedido precisa estar APROVADO
+
+    // UC9: pagamento simulado; o pedido precisa estar APROVADO
     @PostMapping("/{id}/pagamento")
     @CrossOrigin("*")
     public ResponseEntity<String> pagarPedido(Principal usuario, @PathVariable("id") long id) {
@@ -95,6 +103,27 @@ public class PedidoController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
+    }
+
+    public record PedidoEntregue(long id, String endereco, double valorCobrado, LocalDateTime dataHoraEntrega) {
+    }
+
+    // UC10: pedidos entregues entre duas datas (formato AAAA-MM-DD), do usuario
+    // logado
+    @GetMapping("/entregues")
+    @CrossOrigin("*")
+    public ResponseEntity<?> entregues(Principal usuario,
+            @RequestParam("inicio") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam("fim") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
+        try {
+            List<PedidoEntregue> lista = listarPedidosEntreguesUC.run(usuario.getName(), inicio, fim).stream()
+                    .map(p -> new PedidoEntregue(p.getId(), p.getEnderecoEntrega(), p.getValorCobrado(),
+                            p.getDataHoraEntrega()))
+                    .toList();
+            return ResponseEntity.ok(lista);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
