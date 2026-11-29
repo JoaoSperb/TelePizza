@@ -1,6 +1,7 @@
 package com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 
@@ -26,5 +27,10 @@ public interface PedidoRepository {
     // Grava status, data de pagamento e data de entrega de um pedido existente
     default void atualizaStatus(Pedido pedido) {
         throw new UnsupportedOperationException("atualizaStatus nao implementado");
+    }
+
+    // Pedidos ENTREGUE do cliente com data de entrega entre inicio e fim (UC10)
+    default List<Pedido> entreguesDoCliente(String cpfCliente, LocalDateTime inicio, LocalDateTime fim) {
+        throw new UnsupportedOperationException("entreguesDoCliente nao implementado");
     }
 }
