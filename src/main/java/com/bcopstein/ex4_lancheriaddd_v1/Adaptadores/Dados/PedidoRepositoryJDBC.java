@@ -119,6 +119,16 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
     }
 
     @Override
+    public List<Pedido> entreguesDoCliente(String cpfCliente, LocalDateTime inicio, LocalDateTime fim) {
+        List<Long> ids = jdbcTemplate.query(
+                "SELECT id FROM pedidos WHERE cliente_cpf = ? AND status = 'ENTREGUE' " +
+                        "AND data_hora_entrega BETWEEN ? AND ? ORDER BY data_hora_entrega",
+                (rs, rowNum) -> rs.getLong("id"),
+                cpfCliente, Timestamp.valueOf(inicio), Timestamp.valueOf(fim));
+        return ids.stream().map(this::recuperaPorId).toList();
+    }
+
+    @Override
     public void remove(long id) {
         jdbcTemplate.update("DELETE FROM itens_pedido WHERE pedido_id = ?", id);
         jdbcTemplate.update("DELETE FROM pedidos WHERE id = ?", id);
