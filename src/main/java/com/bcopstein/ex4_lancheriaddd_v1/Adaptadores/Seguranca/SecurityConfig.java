@@ -44,6 +44,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/clientes").permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/login").authenticated()
                 .requestMatchers(HttpMethod.GET, "/cardapio/lista").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/cardapio/corrente/*").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, "/descontos").hasRole("ADMINISTRADOR")
