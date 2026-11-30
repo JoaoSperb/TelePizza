@@ -43,11 +43,13 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/error").permitAll()
+                .requestMatchers(HttpMethod.POST, "/clientes").permitAll()
                 .requestMatchers(HttpMethod.GET, "/cardapio/lista").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/cardapio/corrente/*").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, "/descontos").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/descontos/corrente/*").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, "/pedidos").hasRole("CLIENTE")
+                .requestMatchers(HttpMethod.GET, "/pedidos/entregues").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.GET, "/pedidos/*/status").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.DELETE, "/pedidos/*").hasRole("CLIENTE")
                 .anyRequest().permitAll()
@@ -56,7 +58,6 @@ public class SecurityConfig {
 
         return http.build();
     }
-
     // @Bean
     // public CommandLineRunner gerarHash(PasswordEncoder passwordEncoder) {
     //     return args -> {
