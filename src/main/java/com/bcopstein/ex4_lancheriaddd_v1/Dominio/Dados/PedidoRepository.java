@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.MudancaStatus;
 
 public interface PedidoRepository {
     // Persiste o pedido e seus itens; retorna o id gerado
@@ -27,6 +28,10 @@ public interface PedidoRepository {
     // Grava status, data de pagamento e data de entrega de um pedido existente
     default void atualizaStatus(Pedido pedido) {
         throw new UnsupportedOperationException("atualizaStatus nao implementado");
+    }
+
+    default List<MudancaStatus> historico(long idPedido) {
+        return List.of();
     }
 
     // Pedidos ENTREGUE do cliente com data de entrega entre inicio e fim (UC10)

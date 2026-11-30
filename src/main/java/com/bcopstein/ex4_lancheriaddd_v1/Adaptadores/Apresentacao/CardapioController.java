@@ -63,7 +63,8 @@ public class CardapioController {
                 produto.getId(),
                 produto.getDescricao(),
                 produto.getPreco(),
-                sugestao
+                sugestao,
+                cardapioResponse.disponibilidade().getOrDefault(produto.getId(), false)
             );
         }
 

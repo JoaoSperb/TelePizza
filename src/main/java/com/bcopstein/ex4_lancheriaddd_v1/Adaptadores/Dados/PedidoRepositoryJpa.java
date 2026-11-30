@@ -11,10 +11,12 @@ import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.ClienteDb;
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.ItemPedidoDb;
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.ItemPedidoId;
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.PedidoDb;
+import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.MudancaStatusDb;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.PedidoRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Dados.ProdutosRepository;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.ItemPedido;
 import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
+import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.MudancaStatus;
 
 @Repository
 @Transactional(readOnly = true)
@@ -39,6 +41,8 @@ public class PedidoRepositoryJpa implements PedidoRepository {
         db.impostos = pedido.getImpostos();
         db.valorCobrado = pedido.getValorCobrado();
         em.persist(db);
+        registra(db, Pedido.Status.NOVO, pedido.getDataHoraCriacao());
+        registra(db, pedido.getStatus(), LocalDateTime.now());
         // IDENTITY fornece o id ao persistir, antes de criar as linhas dos itens.
         for (ItemPedido item : pedido.getItens()) {
             ItemPedidoDb linha = new ItemPedidoDb();
@@ -66,6 +70,9 @@ public class PedidoRepositoryJpa implements PedidoRepository {
 
     @Override @Transactional public void atualizaStatus(Pedido pedido) {
         PedidoDb db = em.find(PedidoDb.class, pedido.getId());
+        if (!db.status.equals(pedido.getStatus().name()))
+            registra(db, pedido.getStatus(), pedido.getDataHoraEntrega() != null
+                ? pedido.getDataHoraEntrega() : LocalDateTime.now());
         db.status = pedido.getStatus().name();
         db.dataHoraPagamento = pedido.getDataHoraPagamento();
         db.dataHoraEntrega = pedido.getDataHoraEntrega();
@@ -73,6 +80,8 @@ public class PedidoRepositoryJpa implements PedidoRepository {
 
     @Override @Transactional public void atualizaPagamento(Pedido pedido) {
         PedidoDb db = em.find(PedidoDb.class, pedido.getId());
+        if (!db.status.equals(pedido.getStatus().name()))
+            registra(db, pedido.getStatus(), pedido.getDataHoraPagamento());
         db.status = pedido.getStatus().name();
         db.dataHoraPagamento = pedido.getDataHoraPagamento();
     }
@@ -86,10 +95,26 @@ public class PedidoRepositoryJpa implements PedidoRepository {
     }
 
     @Override @Transactional public void remove(long id) {
+        em.createQuery("DELETE FROM MudancaStatusDb h WHERE h.pedido.id = :id")
+            .setParameter("id", id).executeUpdate();
         em.createQuery("DELETE FROM ItemPedidoDb i WHERE i.id.pedidoId = :id")
             .setParameter("id", id).executeUpdate();
         PedidoDb db = em.find(PedidoDb.class, id);
         if (db != null) em.remove(db);
+    }
+
+    @Override public List<MudancaStatus> historico(long idPedido) {
+        return em.createQuery("SELECT h FROM MudancaStatusDb h WHERE h.pedido.id = :id ORDER BY h.id", MudancaStatusDb.class)
+            .setParameter("id", idPedido).getResultList().stream()
+            .map(h -> new MudancaStatus(Pedido.Status.valueOf(h.status), h.dataHora)).toList();
+    }
+
+    private void registra(PedidoDb pedido, Pedido.Status status, LocalDateTime dataHora) {
+        MudancaStatusDb evento = new MudancaStatusDb();
+        evento.pedido = pedido;
+        evento.status = status.name();
+        evento.dataHora = dataHora;
+        em.persist(evento);
     }
 
     @Override public int quantidadePedidosDesde(String cpf, LocalDateTime inicio) {

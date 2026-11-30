@@ -156,5 +156,18 @@ public class Fixtures {
         public void marcaIndisponivel(long id) {
             indisponiveis.add(id);
         }
+
+        @Override
+        public void reativaProdutosComEstoque(Map<Long, Integer> quantidades) {
+            indisponiveis.removeIf(id -> {
+                Produto produto = switch (id.intValue()) {
+                    case 1 -> pizzaCalabresa();
+                    case 3 -> pizzaMargherita();
+                    default -> null;
+                };
+                return produto != null && produto.getReceita().getIngredientes().stream()
+                    .allMatch(i -> quantidades.getOrDefault(i.getId(), 0) > 0);
+            });
+        }
     }
 }

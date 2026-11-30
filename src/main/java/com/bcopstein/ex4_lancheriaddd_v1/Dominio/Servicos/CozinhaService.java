@@ -19,10 +19,10 @@ public class CozinhaService implements ICozinhaService {
     private Pedido emPreparacao;
     private ScheduledExecutorService scheduler;
     private PedidoRepository pedidoRepository;
-    private EntregaService entregaService;
+    private IEntregaService entregaService;
 
     @Autowired
-    public CozinhaService(PedidoRepository pedidoRepository, EntregaService entregaService) {
+    public CozinhaService(PedidoRepository pedidoRepository, IEntregaService entregaService) {
         this.pedidoRepository = pedidoRepository;
         this.entregaService = entregaService;
         filaEntrada = new LinkedBlockingQueue<Pedido>();

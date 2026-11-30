@@ -15,7 +15,7 @@ import com.bcopstein.ex4_lancheriaddd_v1.Dominio.Entidades.Pedido;
 
 // Entrega simulada: um entregador por vez. Grava TRANSPORTE e ENTREGUE no banco, com data e hora.
 @Service
-public class EntregaService {
+public class EntregaService implements IEntregaService {
     private Queue<Pedido> filaEntrega;
     private boolean entregadorOcupado;
     private ScheduledExecutorService scheduler;
@@ -29,7 +29,7 @@ public class EntregaService {
         scheduler = Executors.newSingleThreadScheduledExecutor();
     }
 
-    public synchronized void chegadaDePedido(Pedido pedido) {
+    @Override public synchronized void chegadaDePedido(Pedido pedido) {
         filaEntrega.add(pedido);
         if (!entregadorOcupado) {
             atribuiEntregador();

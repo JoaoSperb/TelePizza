@@ -1,10 +1,12 @@
 package com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.EntityManager;
+import org.hibernate.Hibernate;
 
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.CardapioDb;
 import com.bcopstein.ex4_lancheriaddd_v1.Adaptadores.Dados.JpaModel.ProdutoDb;
@@ -35,5 +37,14 @@ public class ProdutosRepositoryJpa implements ProdutosRepository {
     @Override @Transactional public void marcaIndisponivel(long id) {
         ProdutoDb db = em.find(ProdutoDb.class, id);
         if (db != null) db.disponivel = false;
+    }
+
+    @Override @Transactional public void reativaProdutosComEstoque(Map<Long, Integer> quantidades) {
+        for (ProdutoDb db : em.createQuery("SELECT p FROM ProdutoDb p WHERE p.disponivel = false", ProdutoDb.class)
+                .getResultList()) {
+            if (db.receita != null && Hibernate.unproxy(db.receita, JpaModel.ReceitaDb.class).ingredientes.stream()
+                    .allMatch(i -> quantidades.getOrDefault(
+                        Hibernate.unproxy(i, JpaModel.IngredienteDb.class).id, 0) > 0)) db.disponivel = true;
+        }
     }
 }
