@@ -8,4 +8,6 @@ public interface ClienteRepository {
 
     // Retorna null se nao existir cliente com o cpf
     Cliente recuperaPorCpf(String cpf);
+
+    void cadastra(Cliente cliente);
 }

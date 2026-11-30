@@ -34,6 +34,28 @@ public class ClienteRepositoryJDBC implements ClienteRepository {
         return recuperaUm("WHERE c.cpf = ?", cpf);
     }
 
+    @Override
+    public void cadastra(Cliente cliente) {
+        Usuario usuario = cliente.getUsuario();
+
+        jdbcTemplate.update(
+            "INSERT INTO usuarios (email, senha, perfil) VALUES (?, ?, ?)",
+            usuario.getEmail(),
+            usuario.getSenha(),
+            usuario.getPerfil().name()
+        );
+
+        jdbcTemplate.update(
+            "INSERT INTO clientes (cpf, nome, celular, endereco, usuario_email) " +
+            "VALUES (?, ?, ?, ?, ?)",
+            cliente.getCpf(),
+            cliente.getNome(),
+            cliente.getCelular(),
+            cliente.getEndereco(),
+            usuario.getEmail()
+        );
+    }
+
     private Cliente recuperaUm(String filtro, String valor) {
         List<Cliente> clientes = jdbcTemplate.query(
             SELECT_CLIENTE + filtro,
