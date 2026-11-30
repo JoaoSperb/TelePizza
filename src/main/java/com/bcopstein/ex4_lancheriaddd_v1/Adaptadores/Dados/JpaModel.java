@@ -138,6 +138,18 @@ public final class JpaModel {
         protected PedidoDb() {}
     }
 
+    @Entity(name = "MudancaStatusDb")
+    @Table(name = "historico_status_pedido")
+    public static class MudancaStatusDb {
+        @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
+        @ManyToOne(fetch = FetchType.LAZY)
+        @JoinColumn(name = "pedido_id", nullable = false)
+        public PedidoDb pedido;
+        public String status;
+        @Column(name = "data_hora", nullable = false) public LocalDateTime dataHora;
+        protected MudancaStatusDb() {}
+    }
+
     @Embeddable
     public static class ItemPedidoId implements Serializable {
         @Column(name = "pedido_id") public Long pedidoId;

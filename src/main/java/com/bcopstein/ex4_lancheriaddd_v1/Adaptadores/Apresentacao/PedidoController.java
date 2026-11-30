@@ -78,6 +78,15 @@ public class PedidoController {
         }
     }
 
+    @GetMapping("/{id}/historico")
+    public ResponseEntity<?> consultarHistorico(Principal usuario, @PathVariable("id") long id) {
+        try {
+            return ResponseEntity.ok(consultarStatusPedidoUC.historico(usuario.getName(), id));
+        } catch (PedidoNaoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
     // UC8: 404 se o pedido nao existe ou e de outro cliente; 409 se ja foi pago
     @DeleteMapping("/{id}")
     @CrossOrigin("*")

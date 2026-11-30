@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import org.springframework.http.HttpHeaders;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,16 +24,20 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class CardapioControllerIntegrationTest {
 
+    private static final String CLIENTE = "Basic " + Base64.getEncoder().encodeToString(
+        "huguinho.pato@email.com:adminpass".getBytes(StandardCharsets.UTF_8));
+
     @Autowired
     private MockMvc mockMvc;
 
     @Test
     void deveCarregarCardapioCorrenteComProdutosEIndicacaoDoChef() throws Exception {
-        mockMvc.perform(get("/cardapio/corrente"))
+        mockMvc.perform(get("/cardapio/corrente").header(HttpHeaders.AUTHORIZATION, CLIENTE))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.titulo").value("Cardapio de Agosto"))
                 .andExpect(jsonPath("$.itens", hasSize(3)))
+                .andExpect(jsonPath("$.itens[0].disponivel").value(true))
                 .andExpect(jsonPath("$.itens[*].descricao",
                         hasItem("Pizza queijo e presunto")))
                 .andExpect(jsonPath(
@@ -40,9 +47,14 @@ class CardapioControllerIntegrationTest {
 
     @Test
     void deveContinuarCarregandoCardapioPorId() throws Exception {
-        mockMvc.perform(get("/cardapio/1"))
+        mockMvc.perform(get("/cardapio/1").header(HttpHeaders.AUTHORIZATION, CLIENTE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("Cardapio de Agosto"))
                 .andExpect(jsonPath("$.itens", hasSize(3)));
+    }
+
+    @Test
+    void semLoginNaoCarregaCardapio() throws Exception {
+        mockMvc.perform(get("/cardapio/corrente")).andExpect(status().isUnauthorized());
     }
 }

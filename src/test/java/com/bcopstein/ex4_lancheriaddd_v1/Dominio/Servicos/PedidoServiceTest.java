@@ -59,7 +59,7 @@ class PedidoServiceTest {
             List.of(new SemDesconto(), new DescontoFidelidade(pedidos), new DescontoPorVolume()));
         ImpostoService impostos = new ImpostoService(
             List.of(new ImpostoUnicoLei1(), new ImpostoProgressivoLei2()), "LEI-1-2026");
-        return new PedidoService(new EstoqueService(estoque), descontos, impostos, pedidos, produtos);
+        return new PedidoService(new EstoqueService(estoque, produtos), descontos, impostos, pedidos, produtos);
     }
 
     @Test

@@ -49,11 +49,15 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/cardapio/corrente/*").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, "/descontos").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/descontos/corrente/*").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.POST, "/estoque/ingredientes/*/reposicao").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, "/cardapio/corrente", "/cardapio/*").authenticated()
                 .requestMatchers(HttpMethod.POST, "/pedidos").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.GET, "/pedidos/entregues").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.GET, "/pedidos/*/status").hasRole("CLIENTE")
+                .requestMatchers(HttpMethod.GET, "/pedidos/*/historico").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.DELETE, "/pedidos/*").hasRole("CLIENTE")
-                .anyRequest().permitAll()
+                .requestMatchers(HttpMethod.POST, "/pedidos/*/pagamento").hasRole("CLIENTE")
+                .anyRequest().authenticated()
             )
             .httpBasic(basic -> {});
 
