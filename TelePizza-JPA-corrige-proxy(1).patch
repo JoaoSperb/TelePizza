@@ -1,0 +1,51 @@
+diff -ruN review/jpa_proxy_before/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/EstoqueRepositoryJpa.java review/current_after/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/EstoqueRepositoryJpa.java
+--- review/jpa_proxy_before/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/EstoqueRepositoryJpa.java	2026-11-30 11:24:49.827389437 -0300
++++ review/current_after/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/EstoqueRepositoryJpa.java	2026-11-30 11:31:17.163004304 -0300
+@@ -20,8 +20,8 @@
+     @Override public Map<Long, Integer> quantidadesPorIngrediente() {
+         Map<Long, Integer> total = new HashMap<>();
+         for (EstoqueDb db : em.createQuery("SELECT e FROM EstoqueDb e", EstoqueDb.class).getResultList()) {
+-            Hibernate.initialize(db.ingrediente);
+-            total.merge(db.ingrediente.id, db.quantidade, Integer::sum);
++            Long id = Hibernate.unproxy(db.ingrediente, JpaModel.IngredienteDb.class).id;
++            total.merge(id, db.quantidade, Integer::sum);
+         }
+         return total;
+     }
+diff -ruN review/jpa_proxy_before/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/JpaConversor.java review/current_after/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/JpaConversor.java
+--- review/jpa_proxy_before/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/JpaConversor.java	2026-11-30 11:24:56.515528027 -0300
++++ review/current_after/src/main/java/com/bcopstein/ex4_lancheriaddd_v1/Adaptadores/Dados/JpaConversor.java	2026-11-30 11:31:16.406988731 -0300
+@@ -18,28 +18,28 @@
+     private JpaConversor() {}
+ 
+     static Usuario usuario(UsuarioDb db) {
+-        Hibernate.initialize(db);
++        db = Hibernate.unproxy(db, UsuarioDb.class);
+         return new Usuario(db.email, db.senha, PerfilUsuario.valueOf(db.perfil));
+     }
+ 
+     static Cliente cliente(ClienteDb db) {
+-        Hibernate.initialize(db);
++        db = Hibernate.unproxy(db, ClienteDb.class);
+         Usuario usuario = usuario(db.usuario);
+         return new Cliente(db.cpf, db.nome, db.celular, db.endereco, usuario.getEmail(), usuario);
+     }
+ 
+     static Ingrediente ingrediente(IngredienteDb db) {
+-        Hibernate.initialize(db);
++        db = Hibernate.unproxy(db, IngredienteDb.class);
+         return new Ingrediente(db.id, db.descricao);
+     }
+ 
+     static Receita receita(ReceitaDb db) {
+-        Hibernate.initialize(db);
++        db = Hibernate.unproxy(db, ReceitaDb.class);
+         return new Receita(db.id, db.titulo, db.ingredientes.stream().map(JpaConversor::ingrediente).toList());
+     }
+ 
+     static Produto produto(ProdutoDb db) {
+-        Hibernate.initialize(db);
++        db = Hibernate.unproxy(db, ProdutoDb.class);
+         return new Produto(db.id, db.descricao, receita(db.receita), db.preco);
+     }
+ }
